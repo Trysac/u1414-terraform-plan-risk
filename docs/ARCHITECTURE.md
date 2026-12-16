@@ -2,28 +2,25 @@
 
 ## Purpose
 
-`trysac-terraform-plan-risk` is a small, dependency-free Python library: Classifies Terraform plan JSON changes by risk (destroy, replace, open IAM or network) and writes a Markdown summary
+`trysac-terraform-plan-risk` is a small, dependency-free Python package (import name `terraform_plan_risk`). It parses Terraform plan JSON, classifies each resource change by risk using fixed rules, and renders the result as Markdown. It also provides a command line entry point that sets the exit code from a risk threshold.
 
 ## Shape
 
 ```text
 caller code --> terraform_plan_risk (public API in __init__.py)
                     |
-                    +-- pure functions, no I/O, no global state
+                    +-- parse_plan -> analyze -> render_markdown
+                    |
+                    +-- main (CLI, also reached via __main__.py)
 ```
 
-- **Public API**: the names listed in `__all__` of `src/terraform_plan_risk/__init__.py`. Anything else is
-  internal and may change without a major version.
-- **Errors**: invalid input raises built-in exceptions (`ValueError`, `TypeError`) with a clear
-  message; the library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, isolate it in its own module behind a small
-  interface and record the choice in an ADR.
+- **Modules**: `src/terraform_plan_risk/__init__.py` holds the whole implementation. `__main__.py` calls `main()` for `python -m terraform_plan_risk`. `py.typed` marks the package as typed.
+- **Public API**: the names listed in `__all__` of `__init__.py`: `Finding`, `PlanRiskError`, `__version__`, `analyze`, `main`, `parse_plan`, `render_markdown`.
+- **Data flow**: `parse_plan` checks size and nesting depth and returns a dict. `analyze` walks `resource_changes`, skips `no-op`, derives an action (`replace` when both delete and create are present), applies the IAM and network rules and returns a sorted list of `Finding` objects. `render_markdown` turns findings into a Markdown string.
+- **Errors**: invalid input raises `PlanRiskError`, which carries a stable `code`. The library functions do not print or exit. Only `main` writes to stdout and stderr and returns an exit code.
+- **Side effects**: none in the library functions. `main` reads a file or stdin, bounded by the same size limit.
+- **Global state**: module-level constants only (risk levels, resource type sets, limits).
 
 ## Quality contract
 
-`scripts/check.py` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+Tests live in `tests/test_terraform_plan_risk.py`. See [TESTING.md](TESTING.md).
