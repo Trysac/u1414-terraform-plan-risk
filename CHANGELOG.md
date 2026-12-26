@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add terraform_plan_risk: classify Terraform plan JSON changes by risk, render a Markdown summary and a CLI with a --fail-on threshold.
 - Initial project structure from the factory utility template.
